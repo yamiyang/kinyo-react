@@ -38,7 +38,11 @@ function content(node: SceneNode): string {
 
 function font(p: Props, size = 16) {
   return (
-    (p.fontWeight ?? 400) + ' ' + (p.fontSize ?? size) + 'pr ' + (p.fontFamily ?? 'system-ui, sans-serif')
+    (p.fontWeight ?? 400) +
+    ' ' +
+    (p.fontSize ?? size) +
+    'pr ' +
+    (p.fontFamily ?? 'Arial, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif')
   );
 }
 
@@ -120,7 +124,8 @@ function prepare(node: SceneNode, root: Element, previous: Map<number, Placement
 
 function widgetTheme(p: Props, button: boolean) {
   const theme: Partial<Theme> = { ...p.theme };
-  if (p.fontSize || p.fontWeight || p.fontFamily) theme.font = font(p, 13);
+  if (p.fontSize || p.fontWeight || p.fontFamily || !theme.font)
+    theme.font = font({ fontWeight: 500, ...p }, 13);
   if (button) {
     if (p.backgroundColor) theme.accent = p.backgroundColor;
     if (p.color) theme.surface = p.color;
