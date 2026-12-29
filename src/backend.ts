@@ -1,6 +1,6 @@
 import { Element, useElement, type Brush, type Canvas, type ElementConfig } from 'muser';
 import { layout, type LayoutBox, type LayoutNode } from 'muser-layout';
-import { brushLabel, brushMeasure, layoutText } from 'muser-text';
+import { brushLabel, brushMeasure, layoutText, metrics } from 'muser-text';
 import { Button, defaultTheme, Input, Select, Slider, Switch, type Theme } from 'muser-ui';
 import { TableElement, type Row } from 'muser-table';
 import type { SceneNode, Stats } from './model';
@@ -37,12 +37,12 @@ function content(node: SceneNode): string {
   return String(node.props.text ?? node.children.map(content).join(''));
 }
 
-function font(p: Props, size = 16) {
+function font(p: Props, size = 16, scale?: number) {
+  const px = p.fontSize ?? size;
   return (
     (p.fontWeight ?? 400) +
     ' ' +
-    (p.fontSize ?? size) +
-    'pr ' +
+    (scale === undefined ? px + 'pr ' : px * scale + 'px ') +
     (p.fontFamily ?? 'Arial, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif')
   );
 }
@@ -248,6 +248,18 @@ class Surface extends Element<Props> {
     const { backgroundColor, borderRadius = 0, borderColor, borderWidth = 1 } = this.props;
     const stroke = borderColor && borderWidth > 0 ? borderWidth : 0;
     if (!backgroundColor && !stroke) return;
+    if (
+      !stroke &&
+      !borderRadius &&
+      backgroundColor &&
+      Number.isInteger(width * this.PR) &&
+      Number.isInteger(height * this.PR)
+    ) {
+      const ctx = b.ctx;
+      ctx.fillStyle = backgroundColor;
+      ctx.fillRect(0, 0, width * this.PR, height * this.PR);
+      return;
+    }
     b.circleRect(
       [stroke / 2, stroke / 2, Math.max(0, width - stroke), Math.max(0, height - stroke), borderRadius],
       {
@@ -267,9 +279,24 @@ class Surface extends Element<Props> {
       const width = this.config.width - left - (p.paddingRight ?? pad);
       const height = this.config.height - top - (p.paddingBottom ?? pad);
       if (width <= 0 || height <= 0) return;
-      const box = paragraph(b, this.PR, p.label, p, width);
       const align = p.textAlign ?? 'left';
       const x = left + (align === 'right' ? width : align === 'center' ? width / 2 : 0);
+      // A leaf has a dedicated, saved drawing context. When the whole label
+      // fits, a single Muser Text measurement suffices. Only build grapheme
+      // offsets and line records when wrapping or truncation is possible.
+      if (!/[\r\n]/.test(p.label)) {
+        const ctx = b.ctx;
+        ctx.font = font(p, 16, this.PR);
+        ctx.textAlign = align;
+        ctx.textBaseline = 'middle';
+        if (metrics(ctx, p.label).width <= width * this.PR) {
+          ctx.fillStyle = p.color ?? '#182622';
+          const line = p.lineHeight ?? Math.ceil((p.fontSize ?? 16) * 1.4);
+          ctx.fillText(p.label, x * this.PR, (top + Math.max(height, line) / 2) * this.PR);
+          return;
+        }
+      }
+      const box = paragraph(b, this.PR, p.label, p, width);
       const y = top + Math.max(0, (height - box.height) / 2) + box.lineHeight / 2;
       for (const line of box.lines) {
         if (line.y >= height) break;
