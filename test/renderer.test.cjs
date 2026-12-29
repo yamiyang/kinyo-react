@@ -111,3 +111,67 @@ test('React reconciles hooks, text edits, keyed order and effect disposal', { ti
   root.unmount();
   assert.equal(dispose, 1);
 });
+
+test('hidden subtrees release callbacks and restore the latest snapshot on reveal', () => {
+  const commits = [];
+  const t = new Tree((s) => commits.push(s));
+  const outer = t.instance('view', {}),
+    group = t.instance('view', {}),
+    sibling = t.instance('text', { text: 'stay' });
+  const events = [];
+  const child = t.instance('input', { value: 'start', onChange: () => events.push('old') });
+  insert(t, outer);
+  insert(outer, group);
+  insert(group, child);
+  insert(outer, sibling);
+  t.commit();
+  const nodes = new Map();
+  apply(nodes, structuredClone(diff(commits[0], undefined, size)));
+  group.hidden = true;
+  t.commit();
+  assert.equal(commits[1].canUseWorker, true);
+  child.props = { value: 'new', onChange: (value) => events.push(value) };
+  t.commit();
+  assert.equal(commits.length, 2);
+  t.dispatch(child.id, 'onChange', 'hidden');
+  group.hidden = false;
+  t.commit();
+  assert.equal(commits[2].canUseWorker, false);
+  assert.equal(commits[0].roots[0].children[0].children[0].props.value, 'start');
+  assert.equal(commits[2].roots[0].children[1], commits[0].roots[0].children[1]);
+  assert.deepEqual(apply(nodes, structuredClone(diff(commits[2], commits[0], size))), commits[2].roots);
+  t.dispatch(child.id, 'onChange', 'live');
+  t.clear();
+  t.commit();
+  t.dispatch(child.id, 'onChange', 'removed');
+  assert.deepEqual(events, ['live']);
+});
+
+test('reordered branches retain descendants and skip unchanged host reads', () => {
+  const commits = [];
+  const t = new Tree((s) => commits.push(s));
+  const group = t.instance('view', {}),
+    a = t.instance('view', {}),
+    b = t.instance('view', {});
+  const label = t.instance('text', { text: 'stable' });
+  insert(t, group);
+  insert(group, a);
+  insert(group, b);
+  insert(a, label);
+  t.commit();
+  const nodes = new Map();
+  apply(nodes, structuredClone(diff(commits[0], undefined, size)));
+  label.read = () => assert.fail('clean subtree was revisited');
+  insert(group, b, a);
+  t.commit();
+  const change = diff(commits[1], commits[0], size);
+  assert.deepEqual(change.removed, []);
+  assert.deepEqual(
+    change.updates.map((n) => n.id),
+    [group.id]
+  );
+  assert.deepEqual(apply(nodes, structuredClone(change)), commits[1].roots);
+  b.props = { backgroundColor: 'red' };
+  t.commit();
+  assert.deepEqual(apply(nodes, structuredClone(diff(commits[2], commits[1], size))), commits[2].roots);
+});

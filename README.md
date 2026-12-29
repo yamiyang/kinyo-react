@@ -8,4 +8,4 @@ Keep React state, keys and hooks. Paint a subtree on a Muser canvas with reusabl
 - **Incremental updates.** Callback functions stay local. The worker receives changed nodes and sends back bitmaps.
 - **Mixed applications.** Keep browser semantics in the host. Editors, sliders, selects, switches and tables use main-thread rendering for the whole canvas.
 
-[Guide](https://yamiyang.github.io/muser/?lang=en#/docs/react) · [Try it](https://yamiyang.github.io/muser/react/?lang=en) · [Vite example](https://github.com/yamiyang/muser/tree/master/examples/react) · [Benchmarks](https://github.com/yamiyang/muser/tree/master/examples/react/bench)
+[Guide](https://yamiyang.github.io/muser/?lang=en#/docs/react) · [Try it](https://yamiyang.github.io/muser/react/?lang=en) · [Compare with React DOM](https://yamiyang.github.io/muser/react/?compare=1&lang=en) · [Vite example](https://github.com/yamiyang/muser/tree/master/examples/react) · [Benchmarks](https://github.com/yamiyang/muser/tree/master/examples/react/bench)

@@ -5,18 +5,31 @@ import type { Patch, SceneNode, Size, WireNode } from './model';
 export function diff(scene: Scene, prev: Scene | undefined, size: Size): Patch {
   const updates: WireNode[] = [];
   const removed: number[] = [];
-  for (const [id, node] of scene.nodes) {
-    const old = prev?.nodes.get(id);
-    if (old === node) continue;
-    updates.push({
-      id,
-      type: node.type,
-      revision: node.revision,
-      props: old?.props === node.props ? undefined : node.props,
-      children: node.children.map((n) => n.id),
-    });
+  function discard(node: SceneNode) {
+    for (const child of node.children) discard(child);
+    removed.push(node.id);
   }
-  if (prev) for (const id of prev.nodes.keys()) if (!scene.nodes.has(id)) removed.push(id);
+  function visit(next: SceneNode[], last: SceneNode[]) {
+    // Stable order is common. Allocate an id index only on structural changes.
+    const reordered = next.length !== last.length || next.some((node, i) => node.id !== last[i].id);
+    const byId = reordered ? new Map(last.map((node) => [node.id, node])) : undefined;
+    for (let i = 0; i < next.length; i++) {
+      const node = next[i];
+      const old = byId ? byId.get(node.id) : last[i];
+      byId?.delete(node.id);
+      if (old === node) continue;
+      if (node.children.length || old?.children.length) visit(node.children, old?.children ?? []);
+      updates.push({
+        id: node.id,
+        type: node.type,
+        revision: node.revision,
+        props: old?.props === node.props ? undefined : node.props,
+        children: node.children.map((n) => n.id),
+      });
+    }
+    byId?.forEach(discard);
+  }
+  visit(scene.roots, prev?.roots ?? []);
   return { ...size, updates, removed, roots: scene.roots.map((n) => n.id) };
 }
 

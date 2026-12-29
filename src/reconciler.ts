@@ -75,7 +75,7 @@ const config: Config = {
   unhideInstance: visible,
   unhideTextInstance: visible,
   clearContainer: (root) => {
-    root.children = [];
+    root.clear();
   },
   prepareForCommit: empty,
   resetAfterCommit: (root) => root.commit(),

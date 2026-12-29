@@ -8,4 +8,4 @@
 - **增量更新**　回调保留在主线程。Worker 接收变动的节点，绘制后传回位图。
 - **混合应用**　宿主页面负责无障碍语义。输入框、滑块、选择器、开关或表格会让该画布切回主线程。
 
-[接入教程](https://yamiyang.github.io/muser/?lang=zh#/docs/react) · [在线体验](https://yamiyang.github.io/muser/react/?lang=zh) · [Vite 示例](https://github.com/yamiyang/muser/tree/master/examples/react) · [性能对比](https://github.com/yamiyang/muser/tree/master/examples/react/bench)
+[接入教程](https://yamiyang.github.io/muser/?lang=zh#/docs/react) · [在线体验](https://yamiyang.github.io/muser/react/?lang=zh) · [同屏对比 React DOM](https://yamiyang.github.io/muser/react/?compare=1&lang=zh) · [Vite 示例](https://github.com/yamiyang/muser/tree/master/examples/react) · [性能对比](https://github.com/yamiyang/muser/tree/master/examples/react/bench)

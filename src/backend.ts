@@ -18,6 +18,7 @@ interface Plan extends LayoutNode {
 // Operations such as moving a card affect the parent's composition but leave the
 // card's pixels intact. Keep placement coordinates separate from paint props.
 interface Placement {
+  source: SceneNode;
   id: number;
   revision: number;
   x: number;
@@ -347,10 +348,169 @@ function pick(items: Placement[], x: number, y: number): number | undefined {
   }
 }
 
-export function createBackend(canvas: Canvas, emit: Emit) {
+// Only fields that cannot change flex sizing belong here. Unknown properties,
+// structural edits and automatic text sizes take the normal measurement path.
+const paintOnly = new Set([
+  'backgroundColor',
+  'color',
+  'borderRadius',
+  'borderColor',
+  'borderWidth',
+  'textAlign',
+  'onClick',
+  'disabled',
+  'motion',
+  'variant',
+]);
+const typography = new Set(['fontWeight', 'fontSize', 'fontFamily', 'lineHeight', 'wrap', 'text', 'theme']);
+function stableBox(old: SceneNode, node: SceneNode, style: Props) {
+  if (old.type === 'view' && old.props === node.props) return true;
+  const before = { ...old.props.style, ...old.props };
+  const fixed = typeof style.width === 'number' && typeof style.height === 'number';
+  if (!fixed && node.type !== 'view' && content(old) !== content(node)) return false;
+  const changed = (key: string) =>
+    key !== 'style' &&
+    !Object.is(before[key], style[key]) &&
+    !paintOnly.has(key) &&
+    !(fixed && typography.has(key));
+  for (const key in before) if (changed(key)) return false;
+  for (const key in style) if (!(key in before) && changed(key)) return false;
+  return true;
+}
+
+// Isolated leaves under transparent groups can be copied up the chain, without
+// blending old pixels twice. Validate every path before touching any canvas.
+interface Region {
+  group: Group;
+  child: Element;
+  items: Placement[];
+  item: Placement;
+  x: number;
+  y: number;
+  parent?: Region;
+}
+function patchRegions(root: Group, top: Placement[], size: number, paints: Set<number>) {
+  const ratio = root.PR;
+  const leaves: Region[] = [];
+  // Bound overlap checks on wide or densely changing trees. Once this costs
+  // more than a few linear scans, use the regular compositor.
+  let budget = size * 4;
+  function collect(group: Group, items: Placement[], parent?: Region): boolean {
+    const prior: Placement[] = group.props.children;
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      if (item === prior[i]) continue;
+      const { x, y, width, height, type } = item;
+      if (type !== 'text' && type !== 'raw' && type !== 'view') return false;
+      if (
+        width <= 0 ||
+        height <= 0 ||
+        x < 0 ||
+        y < 0 ||
+        x + width > group.config.width ||
+        y + height > group.config.height ||
+        !Number.isInteger(x * ratio) ||
+        !Number.isInteger(y * ratio) ||
+        !Number.isInteger(width * ratio) ||
+        !Number.isInteger(height * ratio)
+      )
+        return false;
+      if ((budget -= items.length) < 0) return false;
+      for (const other of items) {
+        if (
+          item !== other &&
+          other.x < x + width &&
+          x < other.x + other.width &&
+          other.y < y + height &&
+          y < other.y + other.height
+        )
+          return false;
+      }
+      const child = group.childMap[item.id];
+      if (!child || child.disposed) return false;
+      const part = { group, child, items, item, x: x * ratio, y: y * ratio, parent };
+      if (!item.children.length) leaves.push(part);
+      else if (
+        !(child instanceof Group) ||
+        item.props.backgroundColor ||
+        item.props.borderColor ||
+        item.source.props !== prior[i].source.props ||
+        !collect(child, item.children, part)
+      )
+        return false;
+    }
+    return true;
+  }
+  if (!collect(root, top)) return false;
+  for (const leaf of leaves) {
+    leaf.child.init(leaf.item.props);
+    const dirty = paints.has(leaf.item.id);
+    const w = leaf.item.width * ratio,
+      h = leaf.item.height * ratio;
+    let sx = 0,
+      sy = 0;
+    for (let part: Region | undefined = leaf; part; part = part.parent) {
+      const { group, child, items, x, y, parent } = part;
+      // Keep the retained inputs current for events and later full renders.
+      if (group.props.children !== items) group.view.props.patch({ children: items });
+      if (!dirty) continue;
+      if (parent) paints.add(parent.item.id);
+      const ctx = group.context;
+      ctx.clearRect(x + sx, y + sy, w, h);
+      ctx.drawImage(child.canvas, sx, sy, w, h, x + sx, y + sy, w, h);
+      sx += x;
+      sy += y;
+    }
+  }
+  return true;
+}
+
+export function createBackend(canvas: Canvas, emit: Emit, preserveFrame = true) {
   let stage: Group | undefined;
   let previous = new Map<number, Placement>();
   let top: Placement[] = [];
+  let retain = false;
+  // Build replacements without mutating the active tree. A late sizing change
+  // can invalidate an earlier sibling's position, so abort as one transaction.
+  function refresh(
+    nodes: SceneNode[],
+    items: Placement[],
+    root: Group,
+    changes: Placement[]
+  ): Placement[] | undefined {
+    if (nodes.length !== items.length) return;
+    let result = items;
+    for (let i = 0; i < items.length; i++) {
+      const old = items[i],
+        node = nodes[i];
+      if (old.source === node) continue;
+      if (old.id !== node.id || old.type !== node.type) return;
+      const group = node.type === 'view';
+      const style = { ...node.props.style, ...node.props };
+      if (!stableBox(old.source, node, style)) return;
+      const children = group ? refresh(node.children, old.children, root, changes) : old.children;
+      if (!children) return;
+      const plan: Plan = group
+        ? { node, style, label: '', children: [] }
+        : prepare(node, root, previous, true);
+      const props = propsFor(plan, children, emit, old);
+      if (group) props.record = record;
+      const item: Placement = {
+        ...old,
+        source: node,
+        revision: node.revision,
+        measure: plan.measure,
+        clickable: !!style.onClick && !style.disabled,
+        children,
+        props,
+      };
+      if (result === items) result = items.slice();
+      result[i] = item;
+      changes.push(item);
+    }
+    return result;
+  }
+
   let paints: Set<number> | undefined;
   const record = (id: number) => paints?.add(id);
 
@@ -367,11 +527,23 @@ export function createBackend(canvas: Canvas, emit: Emit) {
       // on every commit, retaining each child surface across commits.
       stage = new Group({ canvas, width, height, pixelRatio, alpha: true, cache: false });
       previous.clear();
+      retain = false;
     } else if (stage.config.width !== width || stage.config.height !== height) {
       Object.assign(stage.config, { width, height });
       stage.view.resize();
+      retain = false;
     }
     const root = stage;
+    if (retain && cache) {
+      const changes: Placement[] = [];
+      const updated = refresh(nodes, top, root, changes);
+      if (updated) {
+        for (const item of changes) previous.set(item.id, item);
+        top = updated;
+        return paint(root, preserveFrame && changes.length < previous.size);
+      }
+    }
+    retain = cache;
     const plans = nodes.map((node) => prepare(node, root, previous, cache));
     const boxes = layout({ children: plans }, width, height);
     const next = new Map<number, Placement>();
@@ -379,6 +551,7 @@ export function createBackend(canvas: Canvas, emit: Emit) {
       const { node } = plan;
       const old = previous.get(node.id);
       const enabled = cache && plan.style.cache !== false;
+      if (!enabled) retain = false;
       const { x, y } = box;
       // A positive logical size can still round to zero backing pixels.
       const width = Math.round(box.width * pixelRatio) ? box.width : 0;
@@ -403,6 +576,7 @@ export function createBackend(canvas: Canvas, emit: Emit) {
       const props = identical ? old.props : propsFor(plan, children, emit, old);
       if (node.type === 'view') props.record = record;
       const item: Placement = {
+        source: node,
         id: node.id,
         revision: node.revision,
         measure: plan.measure,
@@ -420,11 +594,14 @@ export function createBackend(canvas: Canvas, emit: Emit) {
       return item;
     }
     top = plans.map((p, i) => arrange(p, boxes.children[i]));
+    previous = next;
+    return paint(root);
+  }
+  function paint(root: Group, partial = false) {
     paints = new Set();
     try {
-      root.init({ children: top, record });
-      previous = next;
-      return { nodes: next.size, paints: paints.size, reused: next.size - paints.size };
+      if (!partial || !patchRegions(root, top, previous.size, paints)) root.init({ children: top, record });
+      return { nodes: previous.size, paints: paints.size, reused: previous.size - paints.size };
     } finally {
       paints = undefined;
     }
@@ -439,6 +616,7 @@ export function createBackend(canvas: Canvas, emit: Emit) {
       stage?.destroy();
       stage = undefined;
       previous.clear();
+      retain = false;
       top = [];
     },
   };

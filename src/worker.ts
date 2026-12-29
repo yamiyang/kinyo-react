@@ -4,7 +4,8 @@ import type { Patch, SceneNode } from './model';
 
 const canvas = new OffscreenCanvas(1, 1);
 const nodes = new Map<number, SceneNode>();
-const backend = createBackend(canvas, () => {});
+// transferToImageBitmap clears the presentation surface after each frame.
+const backend = createBackend(canvas, () => {}, false);
 const worker = globalThis as unknown as {
   postMessage(message: unknown, transfers?: Transferable[]): void;
   onmessage: (
