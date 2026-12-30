@@ -405,6 +405,22 @@ function stableBox(old: SceneNode, node: SceneNode, style: Props) {
   return true;
 }
 
+// A row or column is disjoint if adjacent boxes are ordered along one
+// common axis. Layout sizes are nonnegative, so the proof is transitive.
+// Mixed or overlapping layouts still use the per-region intersection test.
+function separated(items: Placement[]) {
+  let row = true,
+    column = true;
+  for (let i = 1; i < items.length; i++) {
+    const a = items[i - 1],
+      b = items[i];
+    row = row && a.x + a.width <= b.x;
+    column = column && a.y + a.height <= b.y;
+    if (!row && !column) return false;
+  }
+  return true;
+}
+
 // Isolated leaves under transparent groups can be copied up the chain, without
 // blending old pixels twice. Validate every path before touching any canvas.
 interface Region {
@@ -419,11 +435,14 @@ interface Region {
 function patchRegions(root: Group, top: Placement[], size: number, paints: Set<number>) {
   const ratio = root.PR;
   const leaves: Region[] = [];
-  // Bound overlap checks on wide or densely changing trees. Once this costs
-  // more than a few linear scans, use the regular compositor.
+  // Bound both irregular overlap tests and the work of propagating each
+  // dirty leaf up its ancestry. A full pass copies at most one image per node.
   let budget = size * 4;
-  function collect(group: Group, items: Placement[], parent?: Region): boolean {
+  let copies = size;
+  function collect(group: Group, items: Placement[], depth: number, parent?: Region): boolean {
     const prior: Placement[] = group.props.children;
+    if (items === prior) return true;
+    const disjoint = separated(items);
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
       if (item === prior[i]) continue;
@@ -442,33 +461,37 @@ function patchRegions(root: Group, top: Placement[], size: number, paints: Set<n
         !Number.isInteger(height * ratio)
       )
         return false;
-      if ((budget -= items.length) < 0) return false;
-      for (const other of items) {
-        if (
-          item !== other &&
-          other.x < x + width &&
-          x < other.x + other.width &&
-          other.y < y + height &&
-          y < other.y + other.height
-        )
-          return false;
+      if (!disjoint) {
+        if ((budget -= items.length) < 0) return false;
+        for (const other of items) {
+          if (
+            item !== other &&
+            other.x < x + width &&
+            x < other.x + other.width &&
+            other.y < y + height &&
+            y < other.y + other.height
+          )
+            return false;
+        }
       }
       const child = group.childMap[item.id];
       if (!child || child.disposed) return false;
       const part = { group, child, items, item, x: x * ratio, y: y * ratio, parent };
-      if (!item.children.length) leaves.push(part);
-      else if (
+      if (!item.children.length) {
+        if ((copies -= depth) < 0) return false;
+        leaves.push(part);
+      } else if (
         !(child instanceof Group) ||
         item.props.backgroundColor ||
         item.props.borderColor ||
         item.source.props !== prior[i].source.props ||
-        !collect(child, item.children, part)
+        !collect(child, item.children, depth + 1, part)
       )
         return false;
     }
     return true;
   }
-  if (!collect(root, top)) return false;
+  if (!collect(root, top, 1)) return false;
   for (const leaf of leaves) {
     leaf.child.init(leaf.item.props);
     const dirty = paints.has(leaf.item.id);
