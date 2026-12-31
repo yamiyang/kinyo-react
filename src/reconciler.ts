@@ -18,7 +18,7 @@ const visible = (item: Instance) => {
 };
 let priority: Reconciler.EventPriority = NoEventPriority;
 
-// Mutation mode. Only committed instances become visible to Muser; abandoned
+// Mutation mode. Only committed instances become visible to Motmot; abandoned
 // concurrent work never creates a surface, subscribes to input or posts to a worker.
 type Config = Reconciler.HostConfig<
   string,
@@ -44,7 +44,7 @@ type Config = Reconciler.HostConfig<
 >;
 const config: Config = {
   rendererVersion: '2.0.0-dev.1',
-  rendererPackageName: 'muser-react',
+  rendererPackageName: 'motmot-react',
   extraDevToolsConfig: null,
   isPrimaryRenderer: false,
   supportsMutation: true,
@@ -125,7 +125,7 @@ export function reconcilerRoot(tree: Tree, report: (error: unknown) => void) {
     null,
     false,
     null,
-    'muser-' + ++prefix + '-',
+    'motmot-' + ++prefix + '-',
     report,
     console.error,
     report,

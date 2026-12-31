@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const React = require('react');
 const { act, createElement: h } = React;
-const { createHostRoot } = require('muser-react/host');
+const { createHostRoot } = require('motmot-react/host');
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -209,7 +209,7 @@ test('a failed projection does not poison subsequent updates', async () => {
 });
 
 test('ESM exports the host entry without loading the Canvas renderer', async () => {
-  const { createHostRoot } = await import('muser-react/host');
+  const { createHostRoot } = await import('motmot-react/host');
   const nodes = [];
   const root = createHostRoot({
     types: ['label'],

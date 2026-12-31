@@ -1,8 +1,8 @@
-import { Element, useElement, type Brush, type Canvas, type ElementConfig } from 'muser';
-import { layout, type LayoutBox, type LayoutNode } from 'muser-layout';
-import { brushLabel, brushMeasure, layoutText, metrics } from 'muser-text';
-import { Button, defaultTheme, Input, Select, Slider, Switch, type Theme } from 'muser-ui';
-import { TableElement, type Row } from 'muser-table';
+import { Element, useElement, type Brush, type Canvas, type ElementConfig } from 'motmot/core';
+import { layout, type LayoutBox, type LayoutNode } from 'motmot-layout';
+import { brushLabel, brushMeasure, layoutText, metrics } from 'motmot-text';
+import { Button, defaultTheme, Input, Select, Slider, Switch, type Theme } from 'motmot-ui';
+import { TableElement, type Row } from 'motmot-table';
 import type { SceneNode, Stats } from './model';
 
 type Emit = (id: number, event: string, value?: unknown) => void;
@@ -116,7 +116,7 @@ function prepare(node: SceneNode, root: Element, previous: Map<number, Placement
       plan.measure = () => ({ width: 320, height: 240 });
       break;
     default:
-      throw new Error('Unknown Muser host type: ' + node.type);
+      throw new Error('Unknown Motmot host type: ' + node.type);
   }
   if (plan.measure && (node.type === 'text' || node.type === 'raw' || node.type === 'button'))
     plan.measure = memoMeasure(plan.measure);
@@ -282,7 +282,7 @@ class Surface extends Element<Props> {
       const align = p.textAlign ?? 'left';
       const x = left + (align === 'right' ? width : align === 'center' ? width / 2 : 0);
       // A leaf has a dedicated, saved drawing context. When the whole label
-      // fits, a single Muser Text measurement suffices. Only build grapheme
+      // fits, a single Motmot Text measurement suffices. Only build grapheme
       // offsets and line records when wrapping or truncation is possible.
       if (!/[\r\n]/.test(p.label)) {
         const ctx = b.ctx;

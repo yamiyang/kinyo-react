@@ -55,7 +55,7 @@ export function createHostRoot<T>(
   );
   return {
     render(children: ReactNode) {
-      if (!root) throw new Error('Cannot render to an unmounted Muser root');
+      if (!root) throw new Error('Cannot render to an unmounted Motmot root');
       root.render(children);
     },
     unmount() {

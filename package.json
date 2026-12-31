@@ -1,7 +1,7 @@
 {
-  "name": "muser-react",
+  "name": "motmot-react",
   "version": "2.0.0-dev.1",
-  "description": "React renderer for Muser Canvas layers, on the main thread or in a Worker",
+  "description": "React renderer for Motmot Canvas layers, on the main thread or in a Worker",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
@@ -29,7 +29,7 @@
   "author": "YAMI",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/yamiyang/muser-react.git"
+    "url": "git+https://github.com/yamiyang/motmot-react.git"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json && node build.mjs",
@@ -40,22 +40,22 @@
   },
   "peerDependencies": {
     "react": "^19.3.0",
-    "muser": "^2.0.0-dev.0",
-    "muser-layout": "^2.0.0-dev.0",
-    "muser-text": "^2.0.0-dev.0",
-    "muser-table": "^2.0.0-dev.0",
-    "muser-ui": "^2.0.0-dev.0"
+    "motmot": "^2.0.0-dev.0",
+    "motmot-layout": "^2.0.0-dev.0",
+    "motmot-text": "^2.0.0-dev.0",
+    "motmot-table": "^2.0.0-dev.0",
+    "motmot-ui": "^2.0.0-dev.0"
   },
   "devDependencies": {
     "typescript": "5.9.3",
     "@types/react": "^19.2.0",
     "@types/react-reconciler": "0.34.1",
     "react": "19.3.1",
-    "muser": "file:../muser",
-    "muser-layout": "file:../muser-layout",
-    "muser-text": "file:../muser-text",
-    "muser-table": "file:../muser-table",
-    "muser-ui": "file:../muser-ui",
+    "motmot": "file:../motmot",
+    "motmot-layout": "file:../motmot-layout",
+    "motmot-text": "file:../motmot-text",
+    "motmot-table": "file:../motmot-table",
+    "motmot-ui": "file:../motmot-ui",
     "esbuild": "0.28.2"
   }
 }

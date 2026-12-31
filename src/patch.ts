@@ -36,7 +36,7 @@ export function diff(scene: Scene, prev: Scene | undefined, size: Size): Patch {
 export function apply(nodes: Map<number, SceneNode>, patch: Patch) {
   const get = (id: number) => {
     const item = nodes.get(id);
-    if (!item) throw Error('Missing Muser host ' + id);
+    if (!item) throw Error('Missing Motmot host ' + id);
     return item;
   };
   for (const id of patch.removed) nodes.delete(id);

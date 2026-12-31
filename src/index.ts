@@ -8,9 +8,9 @@ import {
   type FC,
   type ReactNode,
 } from 'react';
-import type { LayoutStyle } from 'muser-layout';
-import type { ButtonProps, InputProps, ToggleProps, ChoiceProps, NumericProps } from 'muser-ui';
-import type { TableProps } from 'muser-table';
+import type { LayoutStyle } from 'motmot-layout';
+import type { ButtonProps, InputProps, ToggleProps, ChoiceProps, NumericProps } from 'motmot-ui';
+import type { TableProps } from 'motmot-table';
 import { reconcilerRoot } from './reconciler';
 import { runtime, type Options } from './runtime';
 import { Tree } from './tree';
@@ -59,7 +59,7 @@ export function createRoot(canvas: HTMLCanvasElement, options: Options) {
   const root = reconcilerRoot(tree, report);
   return {
     render(children: ReactNode, next?: Options) {
-      if (closed) throw Error('Cannot render to an unmounted Muser root');
+      if (closed) throw Error('Cannot render to an unmounted Motmot root');
       if (next) {
         current = next;
         driver.configure(next);
