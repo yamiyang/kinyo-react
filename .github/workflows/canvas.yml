@@ -8,23 +8,5 @@ on:
 permissions:
   contents: read
 jobs:
-  react:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          path: motmot-react
-          persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
-        with:
-          node-version: 22
-      - name: Build sibling dependencies
-        run: |
-          for name in motmot motmot-layout motmot-text motmot-ui motmot-table; do
-            git clone --depth=1 --branch master "https://github.com/yamiyang/$name.git"
-            npm ci --prefix "$name"
-            npm run build --prefix "$name"
-          done
-      - working-directory: motmot-react
-        run: npm ci && npm test
+  tests:
+    uses: yamiyang/motmot/.github/workflows/suite.yml@master
