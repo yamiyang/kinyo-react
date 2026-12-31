@@ -65,3 +65,4 @@ export function createHostRoot<T>(
     },
   };
 }
+export { discreteEvent } from './reconciler';

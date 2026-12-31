@@ -1,6 +1,6 @@
 {
   "name": "muser-react",
-  "version": "2.0.0-dev.0",
+  "version": "2.0.0-dev.1",
   "description": "React renderer for Muser Canvas layers, on the main thread or in a Worker",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

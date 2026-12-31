@@ -43,7 +43,7 @@ type Config = Reconciler.HostConfig<
   never
 >;
 const config: Config = {
-  rendererVersion: '2.0.0-dev.0',
+  rendererVersion: '2.0.0-dev.1',
   rendererPackageName: 'muser-react',
   extraDevToolsConfig: null,
   isPrimaryRenderer: false,
@@ -141,4 +141,10 @@ export function reconcilerRoot(tree: Tree, report: (error: unknown) => void) {
       reconciler.flushSyncWork();
     },
   };
+}
+
+// A controlled editor must observe the owner's commit before a later native
+// input event can read the previous value. Continuous events stay concurrent.
+export function discreteEvent<T>(run: () => T): T {
+  return reconciler.flushSyncFromReconciler(run);
 }
