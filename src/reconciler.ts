@@ -1,7 +1,10 @@
 import Reconciler from 'react-reconciler';
 import { ConcurrentRoot, DefaultEventPriority, NoEventPriority } from 'react-reconciler/constants';
 import { createContext, type ReactNode } from 'react';
-import { Tree, insert, remove, type Instance } from './tree';
+import { insert, remove, type HostTree, type Instance as HostInstance } from './tree';
+
+type Tree = HostTree<unknown>;
+type Instance = HostInstance<unknown>;
 
 const noop = () => {};
 const no = () => false;
@@ -27,7 +30,7 @@ type Config = Reconciler.HostConfig<
   never,
   never,
   never,
-  number,
+  unknown,
   object,
   never,
   ReturnType<typeof setTimeout>,
@@ -54,7 +57,7 @@ const config: Config = {
   noTimeout: -1,
   getRootHostContext: () => context,
   getChildHostContext: () => context,
-  getPublicInstance: (n) => n.id,
+  getPublicInstance: (n) => n.publicInstance(),
   createInstance: (type, props, root) => root.instance(type, props),
   createTextInstance: (text, root) => root.instance('raw', { text }),
   appendInitialChild: insert,

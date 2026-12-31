@@ -175,3 +175,18 @@ test('reordered branches retain descendants and skip unchanged host reads', () =
   t.commit();
   assert.deepEqual(apply(nodes, structuredClone(diff(commits[2], commits[1], size))), commits[2].roots);
 });
+
+test('mounting fresh siblings does not search the growing list for moves', () => {
+  const tree = new Tree(() => {});
+  const row = tree.instance('view', {});
+  insert(tree, row);
+  row.children.indexOf = () => assert.fail('fresh append searched for an existing sibling');
+  for (let i = 0; i < 2400; i++) insert(row, tree.instance('text', { text: String(i) }));
+  tree.commit();
+  assert.equal(row.children.length, 2400);
+  delete row.children.indexOf;
+  const last = row.children.at(-1);
+  insert(row, last, row.children[0]);
+  assert.equal(row.children.length, 2400);
+  assert.equal(row.children[0], last);
+});

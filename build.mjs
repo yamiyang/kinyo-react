@@ -9,9 +9,13 @@ await writeFile('dist/embedded.js', 'exports.workerSource=' + JSON.stringify(sou
 // preserve hook identity across the application and the custom renderer.
 await build({
   ...common,
-  entryPoints: ['src/index.ts'],
+  entryPoints: ['src/index.ts', 'src/host.ts'],
   format: 'esm',
-  outfile: 'dist/index.mjs',
+  outdir: 'dist',
+  outExtension: { '.js': '.mjs' },
+  // The two public entry points share one reconciler without importing the Canvas backend into host.
+  splitting: true,
+  chunkNames: 'react-runtime',
   define: { 'process.env.NODE_ENV': 'process.env.NODE_ENV' },
   plugins: [
     {

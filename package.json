@@ -10,7 +10,17 @@
       "import": "./dist/index.mjs",
       "default": "./dist/index.js"
     },
+    "./host": {
+      "types": "./dist/host.d.ts",
+      "import": "./dist/host.mjs",
+      "default": "./dist/host.js"
+    },
     "./worker": "./dist/worker.js"
+  },
+  "typesVersions": {
+    "*": {
+      "host": ["dist/host.d.ts"]
+    }
   },
   "files": [
     "dist"
