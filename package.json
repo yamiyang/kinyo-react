@@ -29,7 +29,7 @@
   "author": "YAMI",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/yamiyang/motmot-react.git"
+    "url": "git+https://github.com/yamiyang/kinyo-react.git"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json && node build.mjs",
