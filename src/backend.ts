@@ -1,13 +1,13 @@
-import { Element, useElement, type Brush, type Canvas, type ElementConfig } from 'motmot/core';
+import { Element, useRenderNode, type RenderNode, type Brush, type Canvas, type ElementConfig } from 'motmot/core';
 import { layout, type LayoutBox, type LayoutNode } from 'motmot-layout';
 import { brushLabel, brushMeasure, layoutText, metrics } from 'motmot-text';
-import { Button, defaultTheme, Input, Select, Slider, Switch, type Theme } from 'motmot-ui';
+import { Button, defaultTheme, Input, Select, Slider, Switch, type Theme } from 'motmot-ui/layers';
 import { TableElement, type Row } from 'motmot-table';
 import type { SceneNode, Stats } from './model';
 
 type Emit = (id: number, event: string, value?: unknown) => void;
 type Props = SceneNode['props'];
-type Host = new (config: ElementConfig) => Element;
+type Host = new (config: ElementConfig) => RenderNode;
 interface Plan extends LayoutNode {
   node: SceneNode;
   style: Props;
@@ -321,7 +321,7 @@ class Group extends Surface {
         live.add(key);
         const Ctor = hosts[item.type];
         const fresh = this.childMap[key]?.constructor !== Ctor;
-        const child = useElement(Ctor, {
+        const child = useRenderNode(Ctor, {
           key,
           width: item.width,
           height: item.height,
@@ -425,7 +425,7 @@ function separated(items: Placement[]) {
 // blending old pixels twice. Validate every path before touching any canvas.
 interface Region {
   group: Group;
-  child: Element;
+  child: RenderNode;
   items: Placement[];
   item: Placement;
   x: number;

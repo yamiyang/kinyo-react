@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { LayoutStyle } from 'motmot-layout';
-import type { ButtonProps, InputProps, ToggleProps, ChoiceProps, NumericProps } from 'motmot-ui';
+import type { ButtonProps, InputProps, ToggleProps, ChoiceProps, NumericProps } from 'motmot-ui/layers';
 import type { TableProps } from 'motmot-table';
 import { reconcilerRoot } from './reconciler';
 import { runtime, type Options } from './runtime';
